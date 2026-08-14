@@ -48,7 +48,13 @@
 | `nvram_ap6611s.txt` | 校准参数（5 Ultra 专用变体更佳） |
 | `SYN43711A0.hcd` | 蓝牙固件（可选，蓝牙侧备用） |
 
-**固件获取**：从能正常使用板载 Wi-Fi 的系统提取（例如官方 Orange Pi Ubuntu、Armbian vendor 镜像中的 `/lib/firmware/`），或在 Armbian 社区论坛搜索上述文件名。
+**固件获取**（详见下文"1.1 固件获取"一节）：
+
+- 首选：从你手上能正常使用板载 Wi-Fi 的官方系统里直接复制（一条命令）；
+- 备选：下载官方 Orange Pi Ubuntu 镜像后从根文件系统里提取；
+- 应急：在 Armbian 社区论坛搜索上述文件名（社区有分享）。
+
+> 版权说明：固件文件版权归 Synaptics/AMPAK 所有，仅供你合法拥有的设备使用。本仓库**不托管任何固件二进制**，仅提供获取指引。
 
 ---
 
@@ -100,7 +106,7 @@ bash build-bcmdhd.sh
 
 ### 1. 准备固件
 
-从可用系统提取或社区获取以下文件，放入仓库 `firmware/` 目录：
+将以下文件放入仓库 `firmware/` 目录（获取方法见 1.1）：
 
 ```text
 firmware/
@@ -109,6 +115,35 @@ firmware/
 ├── nvram_ap6611s.txt
 └── SYN43711A0.hcd   （可选）
 ```
+
+### 1.1 固件获取（从官方系统/镜像提取）
+
+**方式一：从正在运行的官方系统复制（最简单，推荐）**
+
+如果你有官方 Orange Pi Ubuntu / Armbian 系统的设备或 SD 卡（板载 Wi-Fi 正常的那台），直接执行：
+
+```bash
+# 在官方系统里执行
+mkdir -p /tmp/fw && cd /tmp/fw
+cp /lib/firmware/fw_syn43711a0_sdio.bin /lib/firmware/clm_syn43711a0.blob /lib/firmware/nvram_ap6611s.txt ./
+```
+
+把 `/tmp/fw` 里的文件拷到飞牛机器上，放入本仓库 `firmware/` 目录即可（`SYN43711A0.hcd` 为蓝牙固件，可选）。
+
+**方式二：从官方镜像中提取**
+
+1. 到 [Orange Pi 官网](https://www.orangepi.org) 下载对应型号的官方 Ubuntu 镜像（只从官方下载页获取）；
+2. 解压镜像并挂载其中的根文件系统分区（例如用 `losetup` + `mount`，或直接解压 .img 内的 rootfs）；
+3. 搜索并复制以下文件：
+
+```bash
+# 挂载后（假设挂载点为 /mnt）
+sudo find /mnt -name "fw_syn43711a0_sdio.bin" -o -name "clm_syn43711a0.blob" -o -name "nvram_ap6611s.txt"
+```
+
+找到后复制到本仓库 `firmware/` 目录。
+
+> 若某些发行版把固件放在 `/usr/lib/firmware/` 或子目录（如 `brcm/`），用上面的 `find` 全盘搜索即可。
 
 ### 2. 编译叠加层
 
