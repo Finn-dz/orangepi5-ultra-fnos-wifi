@@ -77,6 +77,8 @@
 
 在 Orange Pi 5 Ultra 的飞牛系统里执行（需要 root/sudo 和网络）：
 
+> 💾 **免编译选项**：如果你的飞牛内核版本是 `6.18.18.c963-trim`，可以直接从本仓库 [Releases](https://github.com/Finn-dz/orangepi5-ultra-fnos-wifi/releases) 下载预编译的 `bcmdhd_sdio.ko` 和 `dhd_static_buf_sdio.ko`，放入 `modules/` 目录后执行 `sudo bash install.sh`，可跳过编译步骤。
+
 ```bash
 git clone <本仓库地址> && cd <仓库目录>
 
