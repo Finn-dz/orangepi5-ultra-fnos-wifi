@@ -1,0 +1,70 @@
+/dts-v1/;
+/plugin/;
+
+/*
+ * Orange Pi 5 Ultra 板载 AP6611S (SYN43711) SDIO Wi-Fi 启用叠加层
+ *
+ * 说明:
+ *  - 启用 mmc@fe2d0000 (SDIO 控制器), 4-bit, 使用 sdiom0 引脚组
+ *  - 新增 sdio-pwrseq: GPIO2_C5 (WL_REG_ON) 低有效复位, 200ms 上电延时
+ *  - 0x138 = gpio2 phandle, 0x10a = pcfg_pull_none phandle (以设备当前 DTB 为准)
+ *
+ * 部署: 放到 /boot/dtb/rockchip/overlay/rk3588-orangepi-5-ultra-wifi.dtbo
+ *       armbianEnv.txt 中 overlays=orangepi-5-ultra-wifi
+ * 失败时 U-Boot 自动恢复原 DTB, 不会影响开机
+ */
+
+/ {
+	fragment@0 {
+		target-path = "/mmc@fe2d0000";
+		__overlay__ {
+			status = "okay";
+			no-sd;
+			no-mmc;
+			bus-width = <4>;
+			disable-wp;
+			cap-sd-highspeed;
+			cap-sdio-irq;
+			keep-power-in-suspend;
+			non-removable;
+			sd-uhs-sdr104;
+			mmc-pwrseq = <&sdio_pwrseq>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&sdiom0_pins>;
+		};
+	};
+
+	fragment@1 {
+		target-path = "/pinctrl/sdio";
+		__overlay__ {
+			sdiom0_pins: sdiom0-pins {
+				phandle = <0x200>;
+				rockchip,pins =
+					<2 11 2 0x10a>,  /* SDIO_CLK */
+					<2 10 2 0x10a>,  /* SDIO_CMD */
+					<2 6 2 0x10a>,   /* SDIO_D0 */
+					<2 7 2 0x10a>,   /* SDIO_D1 */
+					<2 8 2 0x10a>,   /* SDIO_D2 */
+					<2 9 2 0x10a>;   /* SDIO_D3 */
+			};
+			wifi_enable_h: wifi-enable-h {
+				phandle = <0x201>;
+				rockchip,pins = <2 21 0 0x10a>;
+			};
+		};
+	};
+
+	fragment@2 {
+		target-path = "/";
+		__overlay__ {
+			sdio_pwrseq: sdio-pwrseq {
+				phandle = <0x202>;
+				compatible = "mmc-pwrseq-simple";
+				pinctrl-names = "default";
+				pinctrl-0 = <&wifi_enable_h>;
+				post-power-on-delay-ms = <200>;
+				reset-gpios = <0x138 21 1>;
+			};
+		};
+	};
+};
