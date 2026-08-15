@@ -145,6 +145,26 @@ dhd_static_buf_sdio
 bcmdhd_sdio
 EOF
 
+# ---------------- 修复 NetworkManager MAC 随机化冲突 ----------------
+# 现象: 能扫描到 Wi-Fi, 但连接时报 "The device could not be readied for configuration"
+# 原因: bcmdhd 每次上电随机生成 MAC, 与 NM 的 MAC 随机化冲突
+say "配置 NetworkManager 关闭 MAC 随机化（修复连接失败）..."
+NM_CONF="/etc/NetworkManager/NetworkManager.conf"
+if [ -f "$NM_CONF" ]; then
+    cp "$NM_CONF" "${NM_CONF}.bak"
+fi
+if ! grep -q "wifi.cloned-mac-address=preserve" "$NM_CONF" 2>/dev/null; then
+    cat >> "$NM_CONF" <<'EOF'
+
+[connection]
+wifi.cloned-mac-address=preserve
+
+[device]
+wifi.scan-rand-mac-address=no
+EOF
+fi
+systemctl restart NetworkManager 2>/dev/null || service NetworkManager restart 2>/dev/null || true
+
 # ---------------- 立即加载并验证 ----------------
 if [ "$DO_LOAD" -eq 1 ]; then
     say "加载驱动 ..."

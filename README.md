@@ -4,6 +4,18 @@
 
 ✅ 已实测：内核 `6.18.18.c963-trim`，扫描正常（2.4G/5G，最高 270 Mbit/s），重启自动加载。
 
+> ## ⚠️ 重要提示（请先阅读）
+>
+> **本方案仅为技术可行性验证**，驱动为厂商/社区移植的 bcmdhd，存在多个已知 Bug 与兼容性问题，例如：
+>
+> - 能扫描到 Wi-Fi，但连接时可能报 `The device could not be readied for configuration`（已提供修复，见下文"连接问题修复"）；
+> - MAC 地址每次开机随机变化，可能影响依赖固定 MAC 的场景；
+> - 依赖厂商私有固件，内核升级后需要重新编译驱动，维护成本较高。
+>
+> **如果你只是想正常使用 Wi-Fi，最建议购买一个主流 USB 无线网卡**（主线内核直接支持，即插即用、稳定可靠），不要折腾板载网卡。
+>
+> 以下内容仅供有动手能力、愿意折腾的玩家参考。
+
 ---
 
 ## 背景
@@ -193,6 +205,35 @@ nmcli device wifi list | head                    # 应能扫描到网络
 nmcli device wifi connect "你的SSID" password "你的密码"
 ```
 
+### 5. 连接问题修复（能扫描但不能连接）
+
+**现象**：能扫描到周边热点，但连接时报：
+
+```text
+Error: Connection activation failed: The device could not be readied for configuration
+```
+
+**原因**：bcmdhd 驱动每次上电会自己生成并覆盖 MAC 地址（模块 OTP 为空时每次启动随机），而 NetworkManager 默认在扫描/连接时随机化 MAC，两者冲突导致设备反复"无法就绪"。
+
+**修复（全局，一次配置永久生效）**：编辑 `/etc/NetworkManager/NetworkManager.conf`，加入：
+
+```ini
+[connection]
+wifi.cloned-mac-address=preserve
+
+[device]
+wifi.scan-rand-mac-address=no
+```
+
+然后重启 NetworkManager：
+
+```bash
+sudo systemctl restart NetworkManager
+```
+
+> `preserve` 是全局默认值，之后新建的所有 Wi-Fi 连接都会自动跳过 MAC 修改。已存在的连接可执行：`nmcli connection modify "连接名" wifi.cloned-mac-address preserve`。
+> 运行 `install.sh` 部署时会自动写入该配置，无需手动操作。
+
 ---
 
 ## 回滚
@@ -232,6 +273,7 @@ sudo bash install.sh
 ## 已知问题
 
 - MAC 地址每次开机随机生成（OTP 读取失败时的驱动行为），不影响使用；可后续用 NetworkManager 固定；
+- "能扫描但不能连接"问题已通过关闭 NetworkManager 的 MAC 随机化解决（见上文"连接问题修复"）；若仍遇到连接异常，优先检查 MAC 相关设置；
 - dmesg 中 P2P 初始化报错不影响 STA 连接；
 - 蓝牙（UART7）未配置；SDIO 功能 3 已自动绑定内核 UART 驱动。
 
